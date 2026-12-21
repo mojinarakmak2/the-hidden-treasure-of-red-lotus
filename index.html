@@ -1,0 +1,1230 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="เกมผจญภัยทุ่งบัวแดง ฝึกคณิตศาสตร์ระดับ ม.3 ผ่าน 3 ด่าน">
+  <title>THE HIDDEN TREASURE OF RED LOTUS</title>
+  <style>
+:root {
+  color-scheme: dark;
+  font-family: "Noto Sans Thai", "Leelawadee UI", Tahoma, system-ui, sans-serif;
+  color: #fff3e2;
+  background: #171729;
+  --muted: #ccc2d3;
+  --pink: #fc9db4;
+  --gold: #ffd599;
+  --panel: #232036;
+  --border: #51425e;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  min-width: 0; min-height: 100vh; margin: 0;
+  background: radial-gradient(ellipse at 48% 0%, #3b2946 0%, #211e33 47%, #171729 84%);
+}
+button { font: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid #ffd599; outline-offset: 3px; }
+.sprite-library { position: absolute; overflow: hidden; pointer-events: none; }
+.game { width: min(100% - 40px, 970px); margin: auto; padding: 37px 0 32px; outline: none; }
+.masthead { display: flex; gap: 18px; align-items: center; margin-bottom: 26px; }
+.brand-mark {
+  width: 68px; height: 68px; flex: 0 0 auto; display: grid; place-items: center;
+  border: 1px solid #725269; background: #35253d; border-radius: 16px;
+  box-shadow: 0 4px 0 #171527, inset 0 0 0 3px #2d2239;
+}
+.brand-mark svg { width: 49px; }
+.masthead h1 { font: 700 clamp(1.9rem, 5vw, 3.55rem)/1 Georgia, serif; letter-spacing: -.055em; margin: 0; }
+.masthead h1 span { color: var(--pink); }
+.masthead p { margin: 9px 0 0; color: var(--muted); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(245px, 282px); gap: 20px; align-items: start; }
+.scene-frame, .panel, .restart { background: var(--panel); border: 1px solid var(--border); border-radius: 15px; }
+.scene-frame { overflow: hidden; padding: 0 10px; box-shadow: 0 7px 0 #151426, 0 16px 35px #13101e55; }
+.scene-heading, .scene-footer { min-height: 46px; padding: 0 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.scene-heading > div, .scene-footer > span:not(#position) { display: flex; align-items: center; gap: 8px; }
+.scene-heading h2 { margin: 0; font-size: 1rem; }
+.scene-heading small, .scene-footer { color: var(--muted); font-size: .875rem; }
+.location-mark { width: 8px; height: 8px; transform: rotate(45deg); background: #9bd3b6; }
+.scene-footer svg { width: 24px; height: 20px; }
+.board {
+  --water: #296f70; --water-deep: #215b63; --foam: #76ab92;
+  position: relative; isolation: isolate; width: 100%; aspect-ratio: 1;
+  display: grid; grid-template: repeat(5, minmax(0, 1fr)) / repeat(5, minmax(0, 1fr));
+  overflow: hidden; border-radius: 7px;
+  background: radial-gradient(ellipse at 53% 17%, var(--water) 0%, var(--water-deep) 87%);
+}
+[data-stage="2"] .board { --water: #376e64; --water-deep: #17534e; --foam: #9ebe86; }
+[data-stage="3"] .board { --water: #695971; --water-deep: #234c60; --foam: #edc58c; }
+.board::after {
+  content: ""; pointer-events: none; position: absolute; inset: 0; z-index: 4;
+  box-shadow: inset 0 0 26px #13283a64, inset 0 0 0 2px #b1d4a65c;
+}
+.tile { position: relative; display: grid; place-items: center; border: 1px solid #a9d4a52e; }
+.tile:nth-child(odd) { background: #d3ffc509; }
+.tile.has-boat { background: #b8e8ac26; }
+.tile::before, .tile::after {
+  content: ""; position: absolute; height: 2px; width: 17%; background: var(--foam); opacity: .43;
+}
+.tile::before { top: 22%; left: 12%; box-shadow: 8px 3px var(--foam), 50px 41px var(--foam); }
+.tile::after { bottom: 16%; right: 19%; width: 13%; box-shadow: -8px 3px var(--foam); animation: shimmer 4s infinite alternate; }
+.tile:nth-child(3n)::after { animation-delay: -2s; }
+.tile:nth-child(3n)::before { top: 41%; left: 55%; box-shadow: 7px 3px var(--foam), -25px 27px var(--foam); }
+.tile .scenery, .tile .reed { position: absolute; opacity: .83; pointer-events: none; }
+.scenery { width: 37%; bottom: 10%; left: 9%; }
+.reed { width: 36%; bottom: 11%; right: 10%; display: none; }
+.tile[data-landscape="1"] .scenery { top: 12%; right: 13%; left: auto; width: 44%; }
+.tile[data-landscape="2"] .scenery { top: 16%; bottom: auto; width: 25%; opacity: .60; }
+.tile[data-landscape="3"] .scenery { bottom: 8%; right: 16%; left: auto; width: 44%; }
+.tile[data-landscape="4"] .scenery { display: none; }
+.tile[data-landscape="4"] .reed { display: block; }
+[data-stage="2"] .tile[data-landscape="2"] .reed, [data-stage="3"] .tile[data-landscape="1"] .reed, [data-stage="3"] .tile[data-landscape="2"] .reed { display: block; }
+[data-stage="3"] .tile .scenery { filter: hue-rotate(18deg) saturate(.85); }
+.water-spark {
+  background: var(--foam); height: 3px; width: 3px; position: absolute; top: 19%; right: 23%; opacity: .55;
+  box-shadow: 6px 7px 0 var(--foam), -17px 37px 0 var(--foam); animation: shimmer 3s infinite alternate;
+}
+.tile:nth-child(even) .water-spark { display: none; }
+[data-stage="3"] .water-spark { width: 5px; height: 5px; box-shadow: 6px 10px 0 var(--foam), -17px 37px 0 var(--foam); }
+.lotus { visibility: hidden; width: 62%; max-width: 85px; z-index: 1; filter: drop-shadow(0 3px 5px #672746); }
+.has-lotus .lotus { visibility: visible; animation: flower-float 2.8s ease-in-out infinite; }
+.has-lotus:nth-child(even) .lotus { animation-delay: -1.5s; }
+.has-lotus { background: radial-gradient(circle, #f7bfad44, transparent 69%) !important; }
+.boat {
+  pointer-events: none; width: 20%; height: 20%; position: absolute; z-index: 3;
+  top: calc(var(--row, 2) * 20%); left: calc(var(--col, 2) * 20%); display: grid; place-items: center;
+  transition: left .145s ease-out, top .145s ease-out;
+}
+.boat-sprite { width: 84%; animation: boat-float 2.8s ease-in-out infinite; filter: drop-shadow(0 4px 4px #0d294c76); }
+.boat-sprite svg { display: block; width: 100%; transform: rotate(var(--lean, 0deg)) scaleX(var(--mirror, 1)); }
+.boat[data-facing="up"] { --mirror: -1; }
+.boat[data-facing="left"] { --lean: 16deg; --mirror: -1; }
+.boat[data-facing="right"] { --lean: -16deg; }
+.sparkles { display: none; }
+.collect .sparkles {
+  display: block; position: absolute; width: 5px; height: 5px; background: #ffe8a7;
+  box-shadow: 16px 7px #fa95ac, -15px -5px #ffdf9b, 4px -19px #fff0c0, -10px 15px #fff0c0;
+  animation: pickup .17s ease-out both;
+}
+@keyframes shimmer { to { opacity: .18; transform: translateX(3px); } }
+@keyframes flower-float { 50% { transform: translateY(-3px); } }
+@keyframes boat-float { 50% { transform: translateY(-3px) rotate(2deg); } }
+@keyframes pickup { to { transform: scale(2.1); opacity: .28; } }
+.sidebar { display: grid; gap: 14px; }
+.panel { padding: 17px; box-shadow: 0 4px 0 #171525; min-width: 0; }
+.panel-top, .meter-row, .score-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.caption { color: var(--pink); font-size: .875rem; font-weight: 700; }
+.panel-top strong { font-variant-numeric: tabular-nums; color: var(--gold); }
+.quest h2 { font-size: 1.25rem; margin: 8px 0 3px; line-height: 1.4; }
+.quest p, .controls p { margin: 0; color: var(--muted); font-size: .875rem; line-height: 1.65; }
+.meter-row { margin: 19px 0 8px; font-size: .875rem; }
+.meter-row strong { color: var(--pink); }
+.progress { display: grid; grid-template-columns: repeat(var(--segments, 3), 1fr); gap: 5px; }
+.progress i { height: 8px; background: #473550; border-radius: 3px; }
+.progress .filled { background: linear-gradient(90deg, #c65f89, #fd9dac); }
+.score-row { margin-top: 16px; padding-top: 12px; border-top: 1px solid #51425e; }
+.score-row strong { color: var(--gold); font-size: 1.6rem; line-height: 1; }
+.score-row small { color: var(--muted); }
+.controls { text-align: center; }
+.controls h2 { font-size: 1rem; margin: 0 0 10px; }
+.dpad { display: grid; grid-template: repeat(3, 45px) / repeat(3, 50px); gap: 5px; justify-content: center; align-items: stretch; }
+.dpad button { padding: 0; color: #ffe5d4; background: #41324e; border: 1px solid #705475; border-radius: 8px; box-shadow: inset 0 -3px #2c2239; user-select: none; }
+.dpad button:hover { background: #59405f; }
+.dpad button:active { background: #855876; transform: translateY(2px); }
+.dpad [data-move="up"], .dpad [data-move="down"] { grid-column: 2; }
+.dpad [data-move="left"] { grid-area: 2 / 1; }
+.dpad [data-move="right"] { grid-area: 2 / 3; }
+.dpad-center { grid-area: 2 / 2; align-self: center; color: var(--pink); }
+.controls p { margin-top: 11px; }
+.restart { min-height: 47px; color: #f9e6ec; }
+.restart span { color: var(--pink); margin-right: 4px; font-size: 1.2rem; }
+.restart:hover { background: #3b2d47; }
+.modal {
+  color: #fff3e2; background: #282137; border: 1px solid #a77694; border-radius: 18px;
+  padding: 0; width: min(490px, calc(100vw - 22px)); max-height: 92vh; max-height: 92dvh;
+  overflow: auto; box-shadow: 0 0 0 4px #241b33, 0 15px 50px #100a1cc0;
+}
+.modal[open] { animation: appear .18s ease-out both; }
+.modal::backdrop { background: #130f22c9; }
+@keyframes appear { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+.modal-inner { padding: 17px clamp(14px, 5vw, 28px) 23px; text-align: center; }
+.modal-flower { display: block; margin: 0 auto 5px; width: 49px; }
+.modal h2 { margin: 3px 0 12px; font-size: clamp(1.22rem, 5vw, 1.56rem); outline: none; overflow-wrap: anywhere; }
+.modal p { margin: 0; }
+#prompt { color: var(--gold); font-size: 1.12rem; font-weight: 700; line-height: 1.48; }
+#prompt.equation { font-size: clamp(1.35rem, 6vw, 1.85rem); font-variant-numeric: tabular-nums; }
+#ask { margin-top: 4px; color: var(--muted); }
+.choices:empty { display: none; }
+.choices { margin: 14px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.choices button, .continue { min-height: 46px; border-radius: 8px; font-weight: 700; }
+.choices button { color: #fff3e2; background: #3c304b; border: 1px solid #6b5270; display: flex; align-items: center; gap: 8px; padding: 6px 9px; text-align: left; }
+.choices button span { color: var(--pink); border-radius: 4px; padding: 1px 6px; background: #30243e; }
+.choices button:hover:not(:disabled) { background: #624566; }
+.choices button:disabled { cursor: default; }
+.choices .correct { background: #254b44; border-color: #91c1a0; }
+.choices .incorrect { background: #64334a; border-color: #fd95ad; }
+.feedback { padding: 8px 10px; border-radius: 8px; background: #382a43; text-align: left; line-height: 1.5; }
+.feedback strong { color: var(--pink); }
+.feedback[data-correct="true"] strong { color: #aee0bc; }
+.feedback p { margin-top: 3px; font-size: .875rem; }
+.continue { display: block; width: 100%; margin-top: 13px; color: #301b35; border: 1px solid #ffbdc8; background: #f6a4b5; }
+.continue:hover { background: #ffbecb; }
+@media (max-width: 690px) {
+  .game { width: min(100% - 22px, 510px); padding: 18px 0 24px; }
+  .masthead { gap: 11px; margin-bottom: 12px; }
+  .brand-mark { width: 49px; height: 49px; border-radius: 10px; }
+  .brand-mark svg { width: 37px; }
+  .masthead h1 { font-size: clamp(1.35rem, 5.7vw, 2.35rem); }
+  .masthead p { margin-top: 4px; font-size: .875rem; }
+  .layout { display: contents; }
+  .sidebar { display: contents; }
+  .game { display: grid; gap: 10px; }
+  .masthead { margin-bottom: 0; }
+  .quest { grid-row: 2; padding: 9px 11px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 3px 12px; align-items: center; }
+  .quest h2 { font-size: .94rem; margin: 0; grid-area: 2 / 2; }
+  .quest p { grid-area: 3 / 2; font-size: .81rem; line-height: 1.45; }
+  .panel-top { grid-area: 1 / 2; justify-content: flex-start; }
+  .meter-row { grid-area: 2 / 1; margin: 0; font-size: .8rem; }
+  .progress { grid-area: 3 / 1; }
+  .score-row { grid-area: 1 / 1; margin: 0; padding: 0; border: 0; font-size: .8rem; }
+  .score-row strong { font-size: 1.18rem; }
+  .scene-frame { grid-row: 3; padding: 0 6px; }
+  .scene-heading, .scene-footer { min-height: 33px; padding: 0 4px; }
+  .scene-heading h2 { font-size: .88rem; }
+  .scene-heading small, .scene-footer { font-size: .76rem; }
+  .controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; text-align: left; padding: 8px 11px; }
+  .controls h2 { margin: 0; align-self: end; }
+  .controls p { margin: 0; align-self: start; font-size: .82rem; }
+  .dpad { grid-area: 1 / 2 / 3; grid-template: repeat(3, 44px) / repeat(3, 44px); gap: 3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .collect .sparkles { opacity: .8; }
+}
+
+.dpad button::before {
+  content: ""; display: inline-block; vertical-align: middle; width: 13px; height: 13px;
+  background: currentColor; clip-path: polygon(50% 12%, 100% 85%, 0 85%);
+  transform: rotate(var(--arrow-angle, 0deg));
+}
+.dpad [data-move="left"] { --arrow-angle: -90deg; }
+.dpad [data-move="right"] { --arrow-angle: 90deg; }
+.dpad [data-move="down"] { --arrow-angle: 180deg; }
+[data-stage="3"] .board { background: radial-gradient(ellipse at 50% 0%, #977574, var(--water) 31%, var(--water-deep) 86%); }
+[data-stage="3"] .tile:nth-child(5n + 3)::before { opacity: .69; width: 28%; }
+
+.championship { border-color: #cb9b69; background: #2c2238; }
+.championship .modal-flower, .championship #ask { display: none; }
+.championship .caption { color: #ffc989; }
+.championship h2 { color: #ffe0a5; margin-bottom: 8px; }
+.championship #prompt { color: var(--muted); font-size: .9rem; }
+.championship .continue { color: #422a35; border-color: #ffe8b3; background: #ffd395; }
+.championship .continue:hover { background: #ffe4b4; }
+.podium { margin: 8px 0; overflow: hidden; border: 1px solid #8e687b; border-radius: 9px; background: #342b58; }
+.podium svg { display: block; width: 100%; max-height: 200px; }
+.podium-champion { animation: podium-rise .5s cubic-bezier(.2,.8,.3,1) both; }
+.podium-sparks { animation: podium-spark 1.8s ease-in-out infinite alternate; }
+@keyframes podium-rise { from { transform: translateY(12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes podium-spark { from { opacity: .45; } to { opacity: 1; } }
+.final-score { margin-top: 9px; background: #211b2e; border: 1px solid #5e4966; border-radius: 9px; padding: 8px 11px; }
+.final-total, .stage-scores > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; text-align: left; }
+.final-total strong { color: var(--gold); font-size: 1.55rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#final-correct { text-align: left; color: var(--muted); font-size: .85rem; }
+.stage-scores { margin: 6px 0 0; border-top: 1px solid #51425e; font-size: .85rem; }
+.stage-scores > div { padding-top: 4px; }
+.stage-scores dd { margin: 0; flex: none; color: #f8cdb2; font-variant-numeric: tabular-nums; }
+
+.crocodile { display: none; width: 80%; max-width: 94px; z-index: 1; filter: drop-shadow(0 3px 3px #112b2b99); }
+.has-crocodile .crocodile { display: block; }
+.has-crocodile { background: radial-gradient(ellipse, #e4997940, transparent 84%); }
+.has-crocodile.has-boat { background: #9654598c; }
+.scene-footer > span { white-space: nowrap; }
+.scene-footer > span:not(#position) { gap: 3px; }
+@media (max-width: 370px) {
+  .scene-footer { gap: 4px; }
+  .scene-footer svg { width: 18px; }
+}
+
+.intro-rules { margin: 0 auto 14px; padding-inline-start: 1.6rem; text-align: left; color: #e3d7e1; line-height: 1.55; }
+.intro-rules li + li { margin-top: 5px; }
+.intro-rules strong { color: var(--gold); }
+.intro-stages { width: 100%; border-collapse: collapse; background: #211b2e; font-size: .9rem; }
+.intro-stages th, .intro-stages td { padding: 5px; border-bottom: 1px solid #523f5a; }
+.intro-stages thead { color: var(--gold); }
+.loss { border-color: #e58b85; }
+.loss-crocodile, .loss .modal-flower { display: none; }
+.loss .loss-crocodile { display: block; width: 65px; margin: 0 auto 5px; }
+.loss .caption { color: #ff9f94; }
+
+.tile .lotus, .tile .crocodile, .tile .key-item, .tile .chest-item { position: absolute; inset: 0; margin: auto; }
+.key-item, .chest-item { display: none; width: 58%; max-width: 70px; z-index: 1; filter: drop-shadow(0 3px 3px #302639); }
+.tile.has-key .key-item, .tile.has-chest .chest-item { display: block; }
+.tile.has-key, .tile.has-chest { background: radial-gradient(ellipse, #ffd29255, transparent 76%); }
+.player-status { margin-top: 10px; padding-top: 8px; border-top: 1px solid #51425e; color: var(--muted); font-size: .83rem; }
+.heart-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#hearts { color: #ff94ae; font-size: 1.18rem; letter-spacing: .1em; white-space: nowrap; }
+#heart-count, #treasure-status { white-space: nowrap; }
+#treasure-status { color: var(--gold); }
+.question-timer { width: max-content; margin: 10px auto 0; padding: 4px 12px; border: 1px solid #8f6959; border-radius: 7px; background: #3e2b40; color: var(--gold); font-variant-numeric: tabular-nums; }
+.question-timer.urgent { color: #ffb0a9; border-color: #d3767b; }
+#final-bonus { text-align: left; color: var(--gold); font-size: .8rem; }
+@media (max-width: 690px) {
+  .player-status { grid-area: 4 / 1 / 5 / -1; margin-top: 4px; padding-top: 4px; }
+  .heart-status { justify-content: flex-start; }
+  .modal-inner { padding-top: 12px; }
+}
+
+.game-actions, .modal-actions { display: flex; gap: 8px; min-width: 0; }
+.game-actions > #restart, .modal-actions > .continue { flex: 1; min-width: 0; }
+.modal-actions { margin-top: 13px; }
+.modal-actions > .continue { margin-top: 0; }
+.audio-toggle {
+  min-height: 44px; flex-shrink: 0; padding: 5px 9px; border: 1px solid #725668;
+  border-radius: 8px; color: #ffe7ba; background: #362944; font-size: .85rem; white-space: nowrap;
+}
+.audio-toggle:hover { background: #4b3756; }
+.audio-toggle[aria-pressed="false"] { color: #e0d5e4; background: #292239; border-color: #5e4f66; }
+.audio-icon { font-size: 1rem; color: var(--pink); }
+.modal-actions > .continue[hidden] + .audio-toggle { margin-inline-start: auto; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="sprite-library" aria-hidden="true">
+  <defs>
+    <symbol id="lotus-sprite" viewBox="0 0 40 34" shape-rendering="crispEdges">
+      <path fill="#133f3f" d="M8 23h24v3h5v4h-5v3H8v-3H3v-4h5z"/>
+      <path fill="#497f62" d="M8 23h24v3h3v3h-6v2H9v-2H5v-3h3z"/>
+      <path fill="#80a772" d="M10 24h10v2h-8v2H7v-2h3zm15 3h7v2h-7z"/>
+      <path fill="#82284f" d="M4 13h5v-3h5V6h4V2h4v4h4v4h6v3h4v8h-4v4h-5v3H13v-3H8v-4H4z"/>
+      <path fill="#e65d89" d="M6 14h5v2h4v3h3v6h-5v-2H9v-4H6zm28 0h-5v2h-4v3h-3v6h5v-2h4v-4h3zM18 6h4v3h4v6h-3v4h-6v-4h-3V9h4z"/>
+      <path fill="#ff9bb1" d="M7 14h4v2h4v3h-4v-2H7zM29 14h4v3h-4v2h-4v-3h4zM18 7h4v4h2v3h-8v-3h2z"/>
+      <path fill="#ffcfbe" d="M18 13h4v2h3v3h-3v4h-4v-4h-3v-3h3z"/>
+      <path fill="#ffe4a1" d="M18 15h4v3h-4z"/>
+    </symbol>
+    <symbol id="crocodile-sprite" viewBox="0 0 48 31" shape-rendering="crispEdges">
+      <path fill="#174354" d="M5 21h39v4h-4v3H9v-3H5z"/>
+      <path fill="#23392d" d="M1 9h7v4h6v-3h4V7h4V4h5v4h4V5h7v5h5v4h5v9h-4v3H16v-4H9v-4H5v-4H1z"/>
+      <path fill="#699952" d="M4 11h3v4h8v-3h6V8h4v4h8V7h4v6h4v3h5v5H16v-3H9v-3H5z"/>
+      <path fill="#a4bb64" d="M17 14h4v3h-4zm7-2h4v3h-4zm5 4h3v3h-3zm5-6h3v4h-3z"/>
+      <path fill="#d4b36e" d="M30 21h15v2h-3v2H30z"/>
+      <path fill="#fff2c4" d="M34 21h2v2h-2zm6 0h2v2h-2z"/>
+      <path fill="#f5df8e" d="M33 10h4v4h-4z"/>
+      <path fill="#252837" d="M35 10h2v4h-2zm8 7h2v2h-2z"/>
+    </symbol>
+    <symbol id="pad-sprite" viewBox="0 0 28 19" shape-rendering="crispEdges">
+      <path fill="#174d49" d="M7 2h13v2h5v3h3v7h-4v3h-6v2H7v-2H3v-3H0V7h3V4h4z"/>
+      <path fill="#588b66" d="M7 3h13v2h5v3h2v4h-5v-2h-7v2h4v3h-3v2H7v-2H3v-3H1V8h3V5h3z"/>
+      <path fill="#82a771" d="M8 4h10v2H8zm-4 3h4v2H4zm9 6h2v3h-2zm-6-1h4v2H7z"/>
+      <path fill="#366f59" d="M13 7h2v2h-2zM7 10h6v1H7z"/>
+    </symbol>
+    <symbol id="reeds-sprite" viewBox="0 0 30 28" shape-rendering="crispEdges">
+      <path fill="#1b5852" d="M2 23h26v4H2z"/>
+      <path fill="#458065" d="M6 9h3v4h3v5h2V3h3v19h3v-7h3v-5h3v6h-3v5h-3v4H9v-5H6v-6H3v-4h3z"/>
+      <path fill="#7b9b62" d="M15 4h2v16h-2zM5 12h2v5H5zM22 14h2v6h-2z"/>
+      <path fill="#c38b63" d="M13 1h5v6h-5zM23 7h4v5h-4z"/>
+    </symbol>
+    <symbol id="boat-sprite" viewBox="0 0 48 48" shape-rendering="crispEdges">
+      <path fill="#123b47" opacity=".65" d="M9 36h30v3h4v4h-5v3H10v-3H5v-4h4z"/>
+      <path fill="#502d32" d="M21 7h6v3h5v5h4v19h-3v5h-4v4H19v-4h-4v-5h-3V15h4v-5h5z"/>
+      <path fill="#aa6245" d="M21 10h6v3h5v5h2v15h-3v5h-4v3h-6v-3h-4v-5h-3V18h2v-5h5z"/>
+      <path fill="#edaa64" d="M21 10h6v3h-6zm-5 6h3v17h3v5h-3v-4h-3zm13 0h3v18h-3v4h-3v-5h3z"/>
+      <path fill="#6e3c31" d="M20 15h8v4h-8zm-2 14h12v4H18zm4 6h4v3h-4z"/>
+      <path fill="#673d36" d="M3 34h3v-5h4v-4h7v3h-5v4H9v5H6v2H2v-5zm42 0h-3v-5h-4v-4h-7v3h5v4h3v5h3v2h4v-5z"/>
+      <path fill="#e1a875" d="M4 34h3v-4h4v-4h6v2h-4v4H9v4H7v2H4zm40 0h-3v-4h-4v-4h-6v2h4v4h4v4h2v2h3z"/>
+      <path fill="#26394b" d="M18 21h12v3h4v5h-5v5H19v-5h-5v-5h4z"/>
+      <path fill="#557fa0" d="M19 22h10v3h3v3h-4v4h-8v-4h-4v-3h3z"/>
+      <path fill="#f4bb85" d="M14 26h4v3h-4zm16 0h4v3h-4zm-11-8h10v5h-3v2h-4v-2h-3z"/>
+      <path fill="#523447" d="M17 15h14v5h-4v-2h-7v3h-3z"/>
+      <path fill="#865740" d="M20 8h8v3h3v3h4v4H13v-4h4v-3h3z"/>
+      <path fill="#e0b376" d="M21 9h6v3h4v3h3v2H14v-2h4v-3h3z"/>
+      <path fill="#ffe0a5" d="M21 10h6v2h-6zm-4 4h14v1H17z"/>
+      <path fill="#ad6550" d="M19 13h10v2H19z"/>
+      <path fill="#5b3d40" d="M21 19h1v1h-1zm5 0h1v1h-1z"/>
+    </symbol>
+    <symbol id="key-sprite" viewBox="0 0 32 24" shape-rendering="crispEdges">
+      <path fill="#60433d" d="M3 5h3V2h10v3h3v6h11v8h-4v3h-6v-4h-6v3H6v-3H3v-3H1V8h2z"/>
+      <path fill="#fbc778" d="M4 7h3V4h8v3h2v6h11v4h-4v3h-3v-4h-6v3H7v-3H4v-3H3V8h1z"/>
+      <path fill="#fff0b0" d="M7 5h7v2H7zm10 8h10v2H17z"/>
+      <path fill="#60433d" d="M7 8h5v5H7z"/>
+    </symbol>
+    <symbol id="chest-sprite" viewBox="0 0 36 29" shape-rendering="crispEdges">
+      <path fill="#4b2b42" d="M3 6h4V3h22v3h4v5h2v15H1V11h2z"/>
+      <path fill="#af6a4e" d="M5 8h3V5h20v3h3v5h2v11H3V13h2z"/>
+      <path fill="#e0a367" d="M8 5h20v3H8zm-3 6h26v3H5zm1 10h24v3H6z"/>
+      <path fill="#725047" d="M3 14h30v3H3zm3 5h24v2H6z"/>
+      <path fill="#f9cb75" d="M6 11h3v12H6zm21 0h3v12h-3zm-13 2h8v8h-8z"/>
+      <path fill="#583747" d="M17 15h2v4h-2z"/>
+    </symbol>
+  </defs>
+</svg>
+<main class="game" id="game" data-stage="1" tabindex="-1">
+  <header class="masthead">
+    <div class="brand-mark"><svg viewBox="0 0 40 34" aria-hidden="true"><use href="#lotus-sprite"/></svg></div>
+    <div>
+      <h1>THE HIDDEN TREASURE <span>OF RED LOTUS</span></h1>
+      <p>ผจญภัยในอาณาจักรทุ่งบัวแดง</p>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="scene-frame" aria-label="แผนที่ผจญภัย">
+      <header class="scene-heading">
+        <div><span class="location-mark" aria-hidden="true"></span><h2 id="place"></h2></div>
+        <small>แผนที่ 5 × 5</small>
+      </header>
+      <div id="board" class="board" role="img" aria-label="ตำแหน่งเรือและดอกบัวบนกระดาน 5 คูณ 5">
+        <div id="boat" class="boat" data-facing="down">
+          <div class="boat-sprite"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#boat-sprite"/></svg></div>
+          <div class="sparkles" aria-hidden="true"></div>
+        </div>
+      </div>
+      <footer class="scene-footer">
+        <span><svg viewBox="0 0 40 34" aria-hidden="true"><use href="#lotus-sprite"/></svg> ดอกบัวภารกิจ</span>
+        <span><svg viewBox="0 0 48 31" aria-hidden="true"><use href="#crocodile-sprite"/></svg> จระเข้</span>
+        <span id="position"></span>
+      </footer>
+    </section>
+
+    <aside class="sidebar" aria-label="ภารกิจและการควบคุม">
+      <section class="quest panel" aria-labelledby="stage-title">
+        <div class="panel-top"><span class="caption">ด่าน</span><strong id="stage-count"></strong></div>
+        <h2 id="stage-title"></h2>
+        <p id="stage-topic"></p>
+        <div class="meter-row"><span>ดอกบัวที่เก็บได้</span><strong id="lotus-count"></strong></div>
+        <div class="progress" id="progress" aria-hidden="true"></div>
+        <div class="score-row"><span>คะแนนรวม</span><div><strong id="score" aria-live="polite">0</strong> <small>คะแนน</small></div></div>
+        <div class="player-status">
+          <div class="heart-status"><span id="hearts" aria-hidden="true"></span><span id="heart-count" aria-live="polite"></span></div>
+          <div id="treasure-status" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="controls panel" aria-labelledby="control-title">
+        <h2 id="control-title">พายเรือ</h2>
+        <div class="dpad">
+          <button type="button" data-move="up" aria-label="ขึ้น"></button>
+          <button type="button" data-move="left" aria-label="ซ้าย"></button>
+          <span class="dpad-center" aria-hidden="true">✦</span>
+          <button type="button" data-move="right" aria-label="ขวา"></button>
+          <button type="button" data-move="down" aria-label="ลง"></button>
+        </div>
+        <p>กดปุ่มทิศทางหรือใช้ลูกศรบนคีย์บอร์ด<br>เก็บดอกบัวแล้วตอบโจทย์ พายอ้อมจระเข้</p>
+      </section>
+      <div class="game-actions">
+        <button id="restart" class="restart" type="button"><span aria-hidden="true">↻</span> เริ่มเกมใหม่</button>
+        <button class="audio-toggle" type="button" data-audio aria-label="เสียงเกม" aria-pressed="true"><span class="audio-icon" aria-hidden="true">♪</span> เสียง <span data-audio-status>เปิด</span></button>
+      </div>
+    </aside>
+  </div>
+
+  <dialog id="intro" class="modal game-intro" aria-labelledby="intro-title">
+    <div class="modal-inner">
+      <svg class="modal-flower" viewBox="0 0 40 34" aria-hidden="true"><use href="#lotus-sprite"/></svg>
+      <h2 id="intro-title">ก่อนออกพายเรือ</h2>
+      <ol class="intro-rules">
+        <li>ใช้ปุ่มลูกศรบนคีย์บอร์ดหรือปุ่มทิศทางบนหน้าจอเพื่อพายเรือ</li>
+        <li>พายแตะดอกบัวเพื่อเริ่มจับเวลา ตอบถูกได้ 10 คะแนน ตอบผิดหรือหมดเวลา ดอกบัวจะย้ายที่และต้องไปตอบใหม่</li>
+        <li><strong>มี 5 หัวใจตลอดเกม</strong> ตอบผิด หมดเวลา หรือชนจระเข้ เสียครั้งละ 1 ดวง หัวใจหมดต้องเริ่มใหม่</li>
+        <li>เก็บกุญแจแล้วพายไปที่หีบก่อนเก็บบัวดอกสุดท้าย ตอบโจทย์พิเศษถูกได้โบนัส 20 คะแนน</li>
+      </ol>
+      <table class="intro-stages">
+        <thead><tr><th scope="col">ด่าน</th><th scope="col">โจทย์</th><th scope="col">จระเข้</th><th scope="col">ต่อข้อ</th></tr></thead>
+        <tbody id="intro-stages"></tbody>
+      </table>
+      <div class="modal-actions">
+        <button id="start" class="continue" type="button" autofocus>เริ่มเล่น</button>
+        <button class="audio-toggle" type="button" data-audio aria-label="เสียงเกม" aria-pressed="true"><span class="audio-icon" aria-hidden="true">♪</span> เสียง <span data-audio-status>เปิด</span></button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="overlay" class="modal" aria-labelledby="modal-title">
+    <div class="modal-inner">
+      <svg class="modal-flower" viewBox="0 0 40 34" aria-hidden="true"><use href="#lotus-sprite"/></svg>
+      <svg class="loss-crocodile" viewBox="0 0 48 31" aria-hidden="true"><use href="#crocodile-sprite"/></svg>
+      <p id="modal-kicker" class="caption"></p>
+      <h2 id="modal-title" tabindex="-1"></h2>
+      <figure id="podium" class="podium" aria-label="นักสำรวจชูถ้วยแชมป์บนโพเดียมกลางทุ่งบัวแดง" hidden>
+        <svg viewBox="0 0 256 116" shape-rendering="crispEdges" aria-hidden="true">
+          <rect width="256" height="116" fill="#342b58"/>
+          <path fill="#48355e" d="M0 25h30v-5h29v5h27v8h40v-8h62v-8h40v9h28v50H0z"/>
+          <path fill="#f5aa92" d="M109 20h38v4h7v7h5v20h-5v7h-52v-7h-5V31h5v-7h7z"/>
+          <path fill="#ffc49a" d="M112 25h32v4h10v8h-52v-8h10zm-10 18h52v3h-52z"/>
+          <path fill="#644768" d="M0 53h256v3H0zm0 9h256v4H0z"/>
+          <path fill="#386071" d="M0 69h256v47H0z"/>
+          <path fill="#527f82" d="M12 77h36v2H12zm28 18h31v2H40zm151-9h47v2h-47zm18 15h35v2h-35zM5 110h53v2H5z"/>
+          <path fill="#b88388" d="M25 86h18v2H25zm180-12h21v2h-21zm-21 33h38v2h-38z"/>
+          <g transform="translate(9 65) scale(.85)"><use href="#reeds-sprite" width="30" height="28"/></g>
+          <g transform="translate(224 62) scale(.85)"><use href="#reeds-sprite" width="30" height="28"/></g>
+          <g transform="translate(42 67) scale(.7)"><use href="#lotus-sprite" width="40" height="34"/></g>
+          <g transform="translate(190 69) scale(.6)"><use href="#lotus-sprite" width="40" height="34"/></g>
+          <path fill="#203c4a" d="M61 107h134v6H61z"/>
+          <path fill="#786586" d="M70 89h41v20H70zM145 94h41v15h-41z"/>
+          <path fill="#a68e9e" d="M74 89h31v4H74zm77 5h31v4h-31z"/>
+          <path fill="#805146" d="M103 75h50v34h-50z"/>
+          <path fill="#ebb478" d="M107 78h42v29h-42z"/>
+          <path fill="#ffdb94" d="M107 78h42v5h-42z"/>
+          <path fill="#bb794f" d="M107 103h42v4h-42z"/>
+          <path fill="#654154" d="M126 87h5v12h4v3h-12v-3h4v-8h-4v-2h3z"/>
+          <g class="podium-champion">
+            <path fill="#33243b" d="M115 42h24v12h6v-6h8v11h-6v7h-7v11h-12v-6h-3v6h-12v-9h-5V55h7z"/>
+            <path fill="#aab1d7" d="M116 54h21v5h9v-7h5v6h-6v5h-9v6h-20v-5h-5v-7h5z"/>
+            <path fill="#648caf" d="M116 61h20v8h-20z"/>
+            <path fill="#ffe1a6" d="M117 42h18v10h-4v5h-11v-4h-3zm-6 21h5v5h-5zm35-14h5v7h-5z"/>
+            <path fill="#794c49" d="M121 47h2v2h-2zm9 0h2v2h-2zm-6 5h5v2h-5z"/>
+            <path fill="#734b4c" d="M112 41h5v-6h17v6h6v6h-28z"/>
+            <path fill="#edb777" d="M118 36h15v4h3v3h-21v-3h3z"/>
+            <path fill="#fff0ba" d="M120 37h11v2h-11z"/>
+            <path fill="#df9369" d="M115 72h9v3h-9zm14 0h9v3h-9z"/>
+            <path fill="#84533e" d="M140 28h22v6h4v9h-5v4h-7v6h-13v-5h6v-3h-6v-4h-5v-9h4z"/>
+            <path fill="#ffd47c" d="M142 30h18v8h-3v5h-4v6h4v3h-12v-3h5v-6h-4v-5h-4zm-4 4h4v3h-2v3h3v2h-5zm22 0h4v8h-5v-2h3v-3h-2z"/>
+            <path fill="#fff3b7" d="M144 31h13v3h-13zm2 5h3v4h-3z"/>
+          </g>
+          <g class="podium-sparks" fill="#ffdb94">
+            <path d="M77 31h3v5h5v3h-5v5h-3v-5h-5v-3h5zm103-6h3v4h4v3h-4v4h-3v-4h-4v-3h4zm-15-9h3v3h-3z"/>
+            <path fill="#f495b7" d="M52 44h4v4h-4zm141 1h4v4h-4zm22-8h4v4h-4zm-123 9h4v4h-4zm78 9h4v4h-4z"/>
+          </g>
+        </svg>
+      </figure>
+      <p id="prompt"></p>
+      <p id="ask"></p>
+      <div id="question-timer" class="question-timer" role="timer" aria-label="เวลาที่เหลือ" hidden>เหลือ <strong id="timer-value"></strong> วินาที</div>
+      <section class="final-score" id="final-score" aria-label="สรุปคะแนน" hidden>
+        <div class="final-total"><span>คะแนนรวม</span><strong id="final-total"></strong></div>
+        <p id="final-correct"></p>
+        <p id="final-bonus"></p>
+        <dl id="stage-scores" class="stage-scores"></dl>
+      </section>
+      <div id="choices" class="choices"></div>
+      <div id="feedback" class="feedback" hidden role="status"><strong id="result"></strong><p id="solution"></p></div>
+      <div class="modal-actions">
+        <button id="continue" class="continue" type="button" hidden>เดินทางต่อ</button>
+        <button class="audio-toggle" type="button" data-audio aria-label="เสียงเกม" aria-pressed="true"><span class="audio-icon" aria-hidden="true">♪</span> เสียง <span data-audio-status>เปิด</span></button>
+      </div>
+    </div>
+  </dialog>
+</main>
+<script>
+'use strict';
+
+function createGameAudio(AudioContextType = globalThis.AudioContext || globalThis.webkitAudioContext) {
+  // The game synthesizes both the music and effects, so it can play offline.
+  const chords = [[48, 55, 64], [45, 52, 60], [41, 48, 57], [43, 50, 59]];
+  const melody = [
+    [72, null, 76, 79, null, 76, 74, null],
+    [72, null, 76, null, 81, 79, 76, null],
+    [77, null, 76, 72, null, 74, 69, null],
+    [71, null, 74, 79, 76, 74, 67, null]
+  ];
+  const cues = {
+    paddle: [[65, 0, .07, .018], [60, .035, .10, .013]],
+    flower: [[76, 0, .14, .08], [81, .09, .24, .055]],
+    key: [[74, 0, .09, .058], [81, .065, .12, .06], [86, .13, .22, .046]],
+    chest: [[55, 0, .14, .055], [67, .10, .16, .074], [74, .20, .25, .063]],
+    correct: [[72, 0, .13, .08], [76, .09, .16, .07], [84, .18, .23, .06]],
+    wrong: [[66, 0, .14, .07], [60, .13, .25, .06]],
+    danger: [[49, 0, .13, .09], [43, .10, .22, .10], [36, .24, .31, .09]],
+    hurry: [[81, 0, .075, .036]],
+    stage: [[60, 0, .13, .07], [67, .11, .15, .074], [72, .22, .15, .07], [76, .33, .28, .06]],
+    travel: [[60, 0, .14, .045], [67, .13, .22, .05]],
+    win: [[60, 0, .14, .08], [64, .13, .14, .08], [67, .26, .14, .08], [72, .39, .42, .09],
+      [76, .39, .36, .046], [79, .53, .40, .06], [84, .74, .42, .07], [72, .74, .48, .05]],
+    loss: [[55, .09, .18, .07], [52, .27, .2, .067], [45, .45, .42, .08]]
+  };
+
+  let context;
+  let master;
+  let music;
+  let noise;
+  let loop;
+  let nextBeat;
+  let beat = 0;
+  let enabled = true;
+  let playing = false;
+  let visible = true;
+
+  function tone(note, time, duration, volume, bus, type = 'triangle') {
+    const oscillator = context.createOscillator();
+    const envelope = context.createGain();
+    oscillator.type = type;
+    oscillator.frequency.value = 440 * 2 ** ((note - 69) / 12);
+    envelope.gain.setValueAtTime(.0001, time);
+    envelope.gain.exponentialRampToValueAtTime(volume, time + .012);
+    envelope.gain.exponentialRampToValueAtTime(.0001, time + duration);
+    oscillator.connect(envelope).connect(bus);
+    oscillator.start(time);
+    oscillator.stop(time + duration + .01);
+  }
+
+  function splash(time, duration, volume, frequency) {
+    if (!noise) {
+      noise = context.createBuffer(1, Math.ceil(context.sampleRate * .4), context.sampleRate);
+      const samples = noise.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    }
+    const source = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    const envelope = context.createGain();
+    source.buffer = noise;
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(frequency, time);
+    filter.frequency.exponentialRampToValueAtTime(frequency / 2, time + duration);
+    envelope.gain.setValueAtTime(.0001, time);
+    envelope.gain.exponentialRampToValueAtTime(volume, time + .025);
+    envelope.gain.exponentialRampToValueAtTime(.0001, time + duration);
+    source.connect(filter).connect(envelope).connect(master);
+    source.start(time);
+    source.stop(time + duration);
+  }
+
+  function scheduleMusic() {
+    if (context.state !== 'running') return;
+    if (nextBeat < context.currentTime) nextBeat = context.currentTime + .03;
+    while (nextBeat < context.currentTime + .12) {
+      const bar = Math.floor(beat / 8) % chords.length;
+      const part = beat % 8;
+      const harmony = chords[bar];
+      if (part === 0) tone(harmony[0], nextBeat, .88, .19, music, 'sine');
+      if (part % 2 === 0) tone(harmony[Math.floor(part / 2) % harmony.length] + 12, nextBeat, .44, .11, music);
+      const note = melody[bar][part];
+      if (note !== null) tone(note, nextBeat, .47, .16, music, 'sine');
+      beat++;
+      nextBeat += .31;
+    }
+  }
+
+  function updatePlayback() {
+    if (!context) return;
+    const active = enabled && visible;
+    const backing = active && playing && context.state === 'running';
+    master.gain.setTargetAtTime(active ? .74 : 0, context.currentTime, .025);
+    music.gain.setTargetAtTime(backing ? .23 : 0, context.currentTime, .060);
+    if (backing && !loop) {
+      nextBeat = context.currentTime + .04;
+      loop = setInterval(scheduleMusic, 50);
+      scheduleMusic();
+    } else if (!backing && loop) {
+      clearInterval(loop);
+      loop = undefined;
+    }
+  }
+
+  async function unlock() {
+    if (!enabled || !AudioContextType || context?.state === 'running') return;
+    try {
+      if (!context) {
+        context = new AudioContextType();
+        master = context.createGain();
+        music = context.createGain();
+        master.gain.value = 0;
+        music.gain.value = 0;
+        music.connect(master);
+        master.connect(context.destination);
+        context.addEventListener('statechange', updatePlayback);
+      }
+      if (context.state !== 'running') await context.resume();
+      updatePlayback();
+    } catch {
+      // Audio is optional if the device or browser blocks playback.
+    }
+  }
+
+  function play(cue) {
+    if (!enabled || !visible || context?.state !== 'running' || !Object.hasOwn(cues, cue)) return;
+    const time = context.currentTime + .018;
+    for (const [note, delay, duration, volume] of cues[cue]) {
+      tone(note, time + delay, duration, volume, master);
+    }
+    if (cue === 'paddle') splash(time, .12, .11, 1150);
+    if (cue === 'danger') splash(time, .32, .26, 1300);
+  }
+
+  return {
+    unlock, play,
+    setEnabled(value) { enabled = value; updatePlayback(); },
+    setPlaying(value) { playing = value; updatePlayback(); },
+    setVisible(value) { visible = value; updatePlayback(); }
+  };
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { createGameAudio };
+
+(() => {
+  'use strict';
+
+  const SIZE = 5;
+  const POINTS = 10;
+  const BONUS = 20;
+  const MAX_HEARTS = 5;
+  const START = 12;
+  const directions = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
+  const keys = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+  const stages = [
+    { title: 'นักสำรวจทุ่งบัว', place: 'บึงบัวแรกแสง', topic: 'สมการเชิงเส้นตัวแปรเดียว', questions: 3, crocodiles: 2, seconds: 30 },
+    { title: 'ล่องเรือพิชิตบัวแดง', place: 'คลองบัวแดง', topic: 'สมการที่มีวงเล็บ', questions: 4, crocodiles: 3, seconds: 40 },
+    { title: 'ผู้พิชิตอาณาจักรบัว', place: 'อาณาจักรบัวยามเย็น', topic: 'ร้อยละในชีวิตประจำวัน', questions: 5, crocodiles: 4, seconds: 50 }
+  ];
+
+  const questionCount = stages.reduce((total, stage) => total + stage.questions, 0);
+  const maxScore = questionCount * POINTS + stages.length * BONUS;
+  const tileCount = SIZE * SIZE;
+
+  function neighboringPosition(position, [dy, dx]) {
+    const row = Math.floor(position / SIZE) + dy;
+    const col = position % SIZE + dx;
+    return row < 0 || col < 0 || row >= SIZE || col >= SIZE ? -1 : row * SIZE + col;
+  }
+
+  function createMap(stage) {
+    const locations = shuffle(Array.from({ length: tileCount }, (_, index) => index).filter(index => index !== START));
+    const steps = Object.values(directions);
+    const crocodiles = new Set();
+
+    function canKeep(position) {
+      const reachable = new Set([START]);
+      for (const tile of reachable) {
+        for (const step of steps) {
+          const next = neighboringPosition(tile, step);
+          if (next >= 0 && next !== position && !crocodiles.has(next)) reachable.add(next);
+        }
+      }
+      return reachable.size === tileCount - crocodiles.size - 1;
+    }
+
+    // Block a tile only if every remaining water tile still connects to the start.
+    for (let i = 0; i < stage.crocodiles; i++) {
+      crocodiles.add(locations.find(position => !crocodiles.has(position) && canKeep(position)));
+    }
+    const paths = new Map([[START, []]]);
+    for (const [tile, path] of paths) {
+      if (path.length === 4) continue;
+      for (const step of steps) {
+        const next = neighboringPosition(tile, step);
+        if (next >= 0 && !crocodiles.has(next) && !paths.has(next)) paths.set(next, [...path, next]);
+      }
+    }
+    const [keyTile, chestTile] = locations.filter(tile => paths.has(tile));
+    // Keep a route to both bonus items open even if the last lotus is still on the board.
+    const treasureRoute = new Set([...paths.get(keyTile), ...paths.get(chestTile)]);
+    const lotuses = new Set(locations.filter(tile => !crocodiles.has(tile) && !treasureRoute.has(tile)).slice(0, stage.questions));
+    return { crocodiles, lotuses, keyTile, chestTile, treasureRoute };
+  }
+
+  const randomInt = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+
+  function shuffle(items) {
+    const result = [...items];
+    for (let i = result.length - 1; i > 0; i--) {
+      const j = randomInt(0, i);
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+  }
+
+  function createQuestion(stage, variant) {
+    if (stage === 0) {
+      const a = randomInt(2, 9);
+      const b = randomInt(2, 18);
+      const x = randomInt(2, 15);
+      const c = a * x + b;
+      return { prompt: `${a}x + ${b} = ${c}`, ask: 'จงหาค่า x', answer: x,
+        explanation: `ลบ ${b} ทั้งสองข้าง ได้ ${a}x = ${c - b} จากนั้นหารทั้งสองข้างด้วย ${a} จึงได้ x = ${x}` };
+    }
+
+    if (stage === 1) {
+      const a = randomInt(2, 7);
+      const b = randomInt(2, 10);
+      const x = randomInt(2, 16);
+      const subtract = variant % 2 === 1;
+      const signedB = subtract ? -b : b;
+      const sign = subtract ? '−' : '+';
+      const c = a * (x + signedB);
+      return { prompt: `${a}(x ${sign} ${b}) = ${c}`, ask: 'จงหาค่า x', answer: x,
+        explanation: `กระจาย ${a} เข้าทุกพจน์ ได้ ${a}x ${sign} ${a * b} = ${c} แล้ว${subtract ? 'บวก' : 'ลบ'} ${a * b} ทั้งสองข้าง ได้ ${a}x = ${a * x} หารด้วย ${a} จึงได้ x = ${x}` };
+    }
+
+    const price = 100 * randomInt(2, 12);
+    const percent = randomInt(2, 9) * 5;
+    const amount = price * percent / 100;
+    if (variant === 1) {
+      return { prompt: `สินค้าราคา ${price} บาท ลดราคา ${percent}%`, ask: 'หลังลดราคา ต้องจ่ายกี่บาท?',
+        unit: 'บาท', answer: price - amount,
+        explanation: `ส่วนลด = ${price} × ${percent} ÷ 100 = ${amount} บาท จึงต้องจ่าย ${price} − ${amount} = ${price - amount} บาท` };
+    }
+    if (variant === 2) {
+      return { prompt: `ออมเงินได้ ${percent}% ของเป้าหมาย ${price} บาท`, ask: 'ออมเงินได้กี่บาท?',
+        unit: 'บาท', answer: amount, explanation: `เงินออม = ${price} × ${percent} ÷ 100 = ${amount} บาท` };
+    }
+    if (variant === 3) {
+      return { prompt: `สินค้าราคา ${price} บาท ปรับราคาขึ้น ${percent}%`, ask: 'ราคาใหม่กี่บาท?',
+        unit: 'บาท', answer: price + amount,
+        explanation: `ราคาเพิ่ม ${price} × ${percent} ÷ 100 = ${amount} บาท ราคาใหม่จึงเป็น ${price + amount} บาท` };
+    }
+    if (variant === 4) {
+      return { prompt: `เป้าหมายเก็บเงิน ${price} บาท ตอนนี้เก็บได้ ${percent}%`, ask: 'ต้องเก็บอีกกี่บาทจึงจะถึงเป้าหมาย?',
+        unit: 'บาท', answer: price - amount,
+        explanation: `เก็บได้แล้ว ${price} × ${percent} ÷ 100 = ${amount} บาท เหลือ ${price} − ${amount} = ${price - amount} บาท` };
+    }
+    return { prompt: `สินค้าราคา ${price} บาท ลดราคา ${percent}%`, ask: 'จะลดราคาเป็นเงินกี่บาท?',
+      unit: 'บาท', answer: amount, explanation: `ส่วนลด = ${price} × ${percent} ÷ 100 = ${amount} บาท` };
+  }
+
+  function createBonusQuestion(stage) {
+    if (stage === 2) {
+      const price = randomInt(2, 10) * 400;
+      const first = randomInt(2, 6) * 5;
+      const second = randomInt(2, 5) * 5;
+      const reduced = price * (100 - first) / 100;
+      const answer = reduced * (100 - second) / 100;
+      return { prompt: `สินค้าราคา ${price} บาท ลด ${first}% แล้วลดจากราคาที่เหลืออีก ${second}%`,
+        ask: 'ต้องจ่ายกี่บาท?', answer, unit: 'บาท',
+        explanation: `หลังลดครั้งแรกเหลือ ${price} × ${100 - first} ÷ 100 = ${reduced} บาท จากนั้น ${reduced} × ${100 - second} ÷ 100 = ${answer} บาท` };
+    }
+    const answer = randomInt(4, 14);
+    const a = randomInt(4, 8);
+    const b = randomInt(2, a - 1);
+    const p = randomInt(1, 9);
+    const q = randomInt(2, 8);
+    if (stage === 0) {
+      const right = (a - b) * answer + p;
+      return { prompt: `${a}x + ${p} = ${b}x + ${right}`, ask: 'จงหาค่า x', answer,
+        explanation: `ลบ ${b}x และ ${p} ทั้งสองข้าง ได้ ${a - b}x = ${right - p} จึงได้ x = ${answer}` };
+    }
+    const gap = a * (answer + p) - b * (answer + q);
+    const sign = gap < 0 ? '−' : '+';
+    return { prompt: `${a}(x + ${p}) = ${b}(x + ${q}) ${sign} ${Math.abs(gap)}`, ask: 'จงหาค่า x', answer,
+      explanation: `กระจายวงเล็บได้ ${a}x + ${a * p} = ${b}x + ${b * q + gap} จัดพจน์ได้ ${a - b}x = ${(a - b) * answer} จึงได้ x = ${answer}` };
+  }
+
+  function createChoices(question) {
+    const step = question.unit ? 5 : 1;
+    const offsets = shuffle([-3, -2, -1, 1, 2, 3].filter(offset => question.answer + offset * step > 0));
+    const wrong = offsets.slice(0, 3).map(offset => question.answer + offset * step);
+    return shuffle([question.answer, ...wrong]);
+  }
+
+  function createGame(now = () => performance.now()) {
+    let state;
+
+    function enterStage(stage, hearts = MAX_HEARTS, stageScores = stages.map(() => 0), bonusScores = stages.map(() => 0)) {
+      state = { stage, hearts, stageScores, bonusScores,
+        get regularScore() { return this.stageScores.reduce((total, points) => total + points, 0); },
+        get bonusScore() { return this.bonusScores.reduce((total, points) => total + points, 0); },
+        get score() { return this.regularScore + this.bonusScore; },
+        position: START, facing: 'down', collected: 0, ...createMap(stages[stage]),
+        hasKey: false, chestOpened: false, phase: 'sailing', question: null, outcome: null };
+    }
+
+    function beginQuestion(bonus) {
+      const question = bonus ? createBonusQuestion(state.stage) : createQuestion(state.stage, state.collected);
+      state.question = { ...question, bonus, tile: state.position,
+        deadline: now() + stages[state.stage].seconds * 1000 };
+      state.phase = 'question';
+    }
+
+    function move(direction) {
+      if (state.phase !== 'sailing' || !Object.hasOwn(directions, direction)) return false;
+      const next = neighboringPosition(state.position, directions[direction]);
+      if (next < 0) return false;
+      state.position = next;
+      state.facing = direction;
+      if (state.crocodiles.has(next)) {
+        state.hearts--;
+        state.outcome = 'collision';
+        state.phase = state.hearts ? 'hit' : 'lost';
+      } else if (next === state.keyTile && !state.chestOpened) {
+        state.hasKey = true;
+      } else if (next === state.chestTile && state.hasKey && !state.chestOpened) {
+        beginQuestion(true);
+      } else if (state.lotuses.has(next)) {
+        beginQuestion(false);
+      }
+      return true;
+    }
+
+    function relocateLotus(tile) {
+      state.lotuses.delete(tile);
+      const candidates = Array.from({ length: tileCount }, (_, index) => index)
+        .filter(index => index !== START && index !== tile && !state.treasureRoute.has(index) && !state.lotuses.has(index) && !state.crocodiles.has(index));
+      state.lotuses.add(candidates[randomInt(0, candidates.length - 1)]);
+    }
+
+    function finishQuestion(outcome) {
+      const { bonus, tile } = state.question;
+      state.outcome = outcome;
+      if (outcome === 'correct') {
+        if (bonus) {
+          state.bonusScores[state.stage] += BONUS;
+          state.chestOpened = true;
+          state.hasKey = false;
+        } else {
+          state.lotuses.delete(tile);
+          state.collected++;
+          state.stageScores[state.stage] += POINTS;
+        }
+      } else {
+        state.hearts--;
+        if (!bonus) relocateLotus(tile);
+      }
+      state.phase = 'feedback';
+    }
+
+    function checkTime() {
+      if (state.phase !== 'question' || now() < state.question.deadline) return false;
+      finishQuestion('timeout');
+      return true;
+    }
+
+    function answer(value) {
+      if (state.phase !== 'question') return false;
+      if (!checkTime()) finishQuestion(value === state.question.answer ? 'correct' : 'wrong');
+      return true;
+    }
+
+    function proceed() {
+      if (state.phase === 'hit') {
+        state.position = START;
+        state.facing = 'down';
+        state.phase = 'sailing';
+      } else if (state.phase === 'feedback') {
+        if (state.outcome === 'timeout' && state.hearts) {
+          state.position = START;
+          state.facing = 'down';
+        }
+        state.question = null;
+        if (!state.hearts) state.phase = 'lost';
+        else if (state.collected < stages[state.stage].questions) state.phase = 'sailing';
+        else state.phase = state.stage === stages.length - 1 ? 'won' : 'complete';
+      } else if (state.phase === 'complete') {
+        enterStage(state.stage + 1, state.hearts, state.stageScores, state.bonusScores);
+      }
+    }
+
+    enterStage(0);
+    return { get state() { return state; }, move, answer, checkTime, proceed, restart: () => enterStage(0) };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { createGame, createQuestion, createChoices, createBonusQuestion };
+  }
+
+  if (typeof document === 'undefined') return;
+
+  function initialize() {
+    const game = createGame();
+    const audio = createGameAudio();
+    const audioButtons = document.querySelectorAll('[data-audio]');
+    const audioPreference = 'red-lotus-sound';
+    let soundEnabled = true;
+    try {
+      soundEnabled = localStorage.getItem(audioPreference) !== 'off';
+    } catch {
+      // The game works when browser storage is disabled.
+    }
+
+    function updateAudioButtons() {
+      for (const button of audioButtons) {
+        button.setAttribute('aria-pressed', String(soundEnabled));
+        button.querySelector('[data-audio-status]').textContent = soundEnabled ? 'เปิด' : 'ปิด';
+      }
+      audio.setEnabled(soundEnabled);
+    }
+
+    updateAudioButtons();
+    for (const button of audioButtons) {
+      button.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        updateAudioButtons();
+        try {
+          localStorage.setItem(audioPreference, soundEnabled ? 'on' : 'off');
+        } catch {
+          // Keep the preference for this session.
+        }
+        if (soundEnabled) void audio.unlock().then(() => audio.play('travel'));
+      });
+    }
+    const syncVisibility = () => audio.setVisible(!document.hidden);
+    document.addEventListener('visibilitychange', syncVisibility);
+    syncVisibility();
+    const get = id => document.getElementById(id);
+    const board = get('board');
+    const boat = get('boat');
+    const overlay = get('overlay');
+    const choices = get('choices');
+    const intro = get('intro');
+    const progress = get('progress');
+    const timer = get('question-timer');
+    const timerValue = get('timer-value');
+    let timerId;
+    progress.replaceChildren(...Array.from({ length: Math.max(...stages.map(stage => stage.questions)) }, () => document.createElement('i')));
+    const tiles = Array.from({ length: tileCount }, () => {
+      const tile = document.createElement('div');
+      tile.className = 'tile';
+      tile.dataset.landscape = board.children.length % 6;
+      tile.innerHTML = '<svg class="scenery" viewBox="0 0 28 19" aria-hidden="true"><use href="#pad-sprite"/></svg><svg class="reed" viewBox="0 0 30 28" aria-hidden="true"><use href="#reeds-sprite"/></svg><span class="water-spark" aria-hidden="true"></span><svg class="lotus" viewBox="0 0 40 34" aria-hidden="true"><use href="#lotus-sprite"/></svg><svg class="crocodile" viewBox="0 0 48 31" aria-hidden="true"><use href="#crocodile-sprite"/></svg>';
+      tile.insertAdjacentHTML('beforeend', '<svg class="key-item" viewBox="0 0 32 24" aria-hidden="true"><use href="#key-sprite"/></svg><svg class="chest-item" viewBox="0 0 36 29" aria-hidden="true"><use href="#chest-sprite"/></svg>');
+      board.append(tile);
+      return tile;
+    });
+
+    function updateBoard() {
+      const state = game.state;
+      get('game').dataset.stage = state.stage + 1;
+      const stage = stages[state.stage];
+      get('stage-count').textContent = `${state.stage + 1} / ${stages.length}`;
+      get('stage-title').textContent = stage.title;
+      get('stage-topic').textContent = stage.topic;
+      get('place').textContent = stage.place;
+      get('lotus-count').textContent = `${state.collected} / ${stages[state.stage].questions}`;
+      get('score').textContent = state.score;
+      get('hearts').textContent = '♥'.repeat(state.hearts) + '♡'.repeat(MAX_HEARTS - state.hearts);
+      get('heart-count').textContent = `หัวใจ ${state.hearts} / ${MAX_HEARTS}`;
+      get('treasure-status').textContent = state.chestOpened ? 'รับโบนัสหีบแล้ว'
+        : state.hasKey ? 'มีกุญแจแล้ว · ไปที่หีบ'
+        : state.position === state.chestTile ? 'หีบล็อกอยู่ · หากุญแจก่อน' : 'หากุญแจเพื่อเปิดหีบ';
+      progress.style.setProperty('--segments', stage.questions);
+      [...progress.children].forEach((segment, index) => {
+        segment.hidden = index >= stage.questions;
+        segment.classList.toggle('filled', index < state.collected);
+      });
+      const row = Math.floor(state.position / SIZE);
+      const col = state.position % SIZE;
+      boat.style.setProperty('--row', row);
+      boat.style.setProperty('--col', col);
+      boat.dataset.facing = state.facing;
+      get('position').textContent = `แถว ${row + 1} · ช่อง ${col + 1}`;
+      const tileLabel = index => `แถว ${Math.floor(index / SIZE) + 1} ช่อง ${index % SIZE + 1}`;
+      const locations = [...state.lotuses].map(tileLabel);
+      const hazards = [...state.crocodiles].map(tileLabel);
+      const key = !state.hasKey && !state.chestOpened ? ` กุญแจอยู่${tileLabel(state.keyTile)}` : '';
+      const chest = !state.chestOpened ? ` หีบอยู่${tileLabel(state.chestTile)}` : '';
+      board.setAttribute('aria-label', `เรืออยู่${tileLabel(state.position)}${locations.length ? ' ดอกบัวอยู่ที่ ' + locations.join(', ') : ' เก็บดอกบัวครบแล้ว'} จระเข้อยู่ที่ ${hazards.join(', ')}${key}${chest}`);
+      board.setAttribute('aria-live', 'polite');
+      tiles.forEach((tile, index) => {
+        tile.classList.toggle('has-lotus', state.lotuses.has(index));
+        tile.classList.toggle('has-crocodile', state.crocodiles.has(index));
+        tile.classList.toggle('has-key', index === state.keyTile && !state.hasKey && !state.chestOpened);
+        tile.classList.toggle('has-chest', index === state.chestTile && !state.chestOpened);
+        tile.classList.toggle('has-boat', state.position === index);
+      });
+    }
+
+    function showQuestion() {
+      const state = game.state;
+      const question = state.question;
+      get('modal-kicker').textContent = question.bonus ? `หีบสมบัติ · โบนัส ${BONUS} คะแนน` : `ดอกบัวที่ ${state.collected + 1} / ${stages[state.stage].questions}`;
+      get('modal-title').textContent = question.bonus ? 'โจทย์ท้าทาย' : stages[state.stage].topic;
+      get('prompt').textContent = question.prompt;
+      get('prompt').classList.toggle('equation', !question.unit);
+      get('ask').textContent = question.ask;
+      get('feedback').hidden = true;
+      get('continue').hidden = true;
+      const labels = ['ก', 'ข', 'ค', 'ง'];
+      choices.replaceChildren(...createChoices(question).map((value, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.value = value;
+        const label = document.createElement('span');
+        label.textContent = labels[index];
+        button.append(label, question.unit ? `${value} ${question.unit}` : `${value}`);
+        button.addEventListener('click', () => submitAnswer(value));
+        return button;
+      }));
+      overlay.showModal();
+      get('modal-title').focus();
+      timerValue.textContent = '';
+      timer.hidden = false;
+      timerId = setInterval(tickTimer, 100);
+      tickTimer();
+    }
+
+    function stopTimer() {
+      clearInterval(timerId);
+      timer.hidden = true;
+    }
+
+    function tickTimer() {
+      if (game.state.phase !== 'question') return;
+      if (game.checkTime()) {
+        showAnswerFeedback();
+        return;
+      }
+      const seconds = Math.ceil((game.state.question.deadline - performance.now()) / 1000);
+      const display = String(Math.max(1, seconds));
+      if (timerValue.textContent !== display) {
+        timerValue.textContent = display;
+        if ([10, 5, 4, 3, 2, 1].includes(seconds)) audio.play('hurry');
+      }
+      timer.classList.toggle('urgent', seconds <= 10);
+    }
+
+    function submitAnswer(value) {
+      if (game.answer(value)) showAnswerFeedback(value);
+    }
+
+    function showAnswerFeedback(value) {
+      stopTimer();
+      updateBoard();
+      const { outcome, question, hearts } = game.state;
+      const correct = outcome === 'correct';
+      audio.play(correct ? 'correct' : outcome === 'timeout' ? 'danger' : 'wrong');
+      for (const button of choices.children) {
+        button.disabled = true;
+        const choice = Number(button.dataset.value);
+        if (choice === question.answer) button.classList.add('correct');
+        else if (outcome === 'wrong' && choice === value) button.classList.add('incorrect');
+      }
+      const feedback = get('feedback');
+      feedback.hidden = false;
+      feedback.dataset.correct = correct;
+      get('result').textContent = correct ? `ตอบถูก! +${question.bonus ? BONUS : POINTS} คะแนน` :
+        outcome === 'timeout' ? 'หมดเวลา! ถูกจระเข้กิน เสีย 1 หัวใจ' : 'ตอบผิด เสีย 1 หัวใจ';
+      const retry = correct || !hearts ? '' : question.bonus ? ' · ยังเก็บกุญแจไว้ ลองเปิดหีบอีกครั้งได้' : ' · ดอกบัวย้ายที่แล้ว พายไปตอบข้อใหม่';
+      get('solution').textContent = `เฉลย ${question.answer}${question.unit ? ' ' + question.unit : ''} · ${question.explanation}${retry}`;
+      get('continue').hidden = false;
+      get('continue').textContent = hearts ? 'เดินทางต่อ' : 'ดูผลรอบนี้';
+      get('continue').focus();
+    }
+
+    function showPodium() {
+      const { score, stageScores, bonusScores, regularScore, bonusScore } = game.state;
+      get('final-total').textContent = `${score} / ${maxScore}`;
+      get('final-correct').textContent = `ตอบถูก ${regularScore / POINTS} จาก ${questionCount} ข้อ`;
+      get('final-bonus').textContent = `โบนัสหีบ ${bonusScore} / ${BONUS * stages.length} คะแนน · หัวใจเหลือ ${game.state.hearts} / ${MAX_HEARTS}`;
+      get('stage-scores').replaceChildren(...stages.map((stage, index) => {
+        const row = document.createElement('div');
+        const name = document.createElement('dt');
+        const result = document.createElement('dd');
+        name.textContent = `ด่าน ${index + 1} · ${stage.title}`;
+        result.textContent = `${stageScores[index]} / ${stage.questions * POINTS} + ${bonusScores[index]} โบนัส`;
+        row.append(name, result);
+        return row;
+      }));
+    }
+
+    function showSummary(won) {
+      if (won) audio.setPlaying(false);
+      audio.play(won ? 'win' : 'stage');
+      overlay.classList.toggle('championship', won);
+      get('podium').hidden = !won;
+      get('final-score').hidden = !won;
+      get('modal-kicker').textContent = won ? 'พิธีรับถ้วยรางวัล' : `ด่าน ${game.state.stage + 1} สำเร็จ`;
+      get('modal-title').textContent = won ? 'แชมป์แห่งทุ่งบัวแดง!' : 'ผ่านด่านแล้ว!';
+      get('prompt').textContent = won ? 'คุณพิชิตครบทั้ง 3 ด่าน' : `เก็บดอกบัวครบ ${stages[game.state.stage].questions} ดอก`;
+      get('prompt').classList.remove('equation');
+      get('ask').textContent = won ? '' : `คะแนนรวม ${game.state.score} / ${maxScore}`;
+      choices.replaceChildren();
+      get('feedback').hidden = true;
+      get('continue').hidden = false;
+      get('continue').textContent = won ? 'เล่นอีกครั้ง' : 'ไปด่านถัดไป';
+      if (won) showPodium();
+      get('modal-title').focus();
+    }
+
+    function showDamage() {
+      const { phase, hearts, stage, score } = game.state;
+      const lost = phase === 'lost';
+      if (lost) {
+        audio.setPlaying(false);
+        audio.play('loss');
+      }
+      overlay.classList.add('loss');
+      get('modal-kicker').textContent = lost ? `จบรอบที่ด่าน ${stage + 1}` : 'เสีย 1 หัวใจ';
+      get('modal-title').textContent = lost ? 'หัวใจหมดแล้ว' : 'เรือชนจระเข้!';
+      get('prompt').textContent = lost ? 'เริ่มใหม่ได้จากด่าน 1' : 'กลับไปเริ่มที่กลางบึง แล้วพายอ้อมจระเข้';
+      get('prompt').classList.remove('equation');
+      get('ask').textContent = lost ? `คะแนนรอบนี้ ${score} / ${maxScore}` : `หัวใจเหลือ ${hearts} / ${MAX_HEARTS}`;
+      choices.replaceChildren();
+      get('feedback').hidden = true;
+      const next = get('continue');
+      next.hidden = false;
+      next.textContent = lost ? 'เริ่มใหม่จากด่าน 1' : 'กลับกลางบึง';
+      if (!overlay.open) overlay.showModal();
+      get('modal-title').focus();
+    }
+
+    function move(direction) {
+      const hadKey = game.state.hasKey;
+      if (intro.open || !game.move(direction)) return;
+      void audio.unlock();
+      const state = game.state;
+      updateBoard();
+      if (state.phase === 'hit' || state.phase === 'lost') {
+        audio.play('danger');
+        showDamage();
+      } else if (state.phase === 'question') {
+        audio.play(state.question.bonus ? 'chest' : 'flower');
+        showQuestion();
+      } else {
+        audio.play(state.hasKey && !hadKey ? 'key' : 'paddle');
+      }
+    }
+
+    function restart() {
+      stopTimer();
+      if (overlay.open) overlay.close();
+      overlay.classList.remove('championship', 'loss');
+      get('podium').hidden = true;
+      get('final-score').hidden = true;
+      game.restart();
+      audio.setPlaying(true);
+      void audio.unlock().then(() => audio.play('travel'));
+      updateBoard();
+      get('game').focus({ preventScroll: true });
+    }
+
+    overlay.addEventListener('cancel', event => event.preventDefault());
+    get('continue').addEventListener('click', () => {
+      if (game.state.phase === 'won' || game.state.phase === 'lost') {
+        restart();
+        return;
+      }
+      const advanced = game.state.phase === 'complete';
+      game.proceed();
+      updateBoard();
+      if (advanced) audio.play('travel');
+      if (game.state.phase === 'sailing') {
+        overlay.classList.remove('loss');
+        overlay.close();
+      } else if (game.state.phase === 'lost') showDamage();
+      else showSummary(game.state.phase === 'won');
+    });
+
+    document.querySelectorAll('[data-move]').forEach(button => {
+      button.addEventListener('click', () => move(button.dataset.move));
+    });
+    document.addEventListener('keydown', event => {
+      if (!Object.hasOwn(keys, event.key) || event.altKey || event.ctrlKey || event.metaKey || overlay.open) return;
+      event.preventDefault();
+      if (!event.repeat) move(keys[event.key]);
+    });
+    get('restart').addEventListener('click', restart);
+    updateBoard();
+    intro.addEventListener('cancel', event => event.preventDefault());
+    get('start').addEventListener('click', () => {
+      intro.close();
+      audio.setPlaying(true);
+      void audio.unlock().then(() => audio.play('travel'));
+      get('game').focus({ preventScroll: true });
+    });
+    get('intro-stages').replaceChildren(...stages.map((stage, index) => {
+      const row = document.createElement('tr');
+      const heading = document.createElement('th');
+      heading.scope = 'row';
+      heading.textContent = index + 1;
+      row.append(heading);
+      for (const value of [stage.questions, stage.crocodiles, `${stage.seconds} วิ`]) {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      }
+      return row;
+    }));
+    intro.showModal();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize, { once: true });
+  else initialize();
+})();
+</script>
+</body>
+</html>
